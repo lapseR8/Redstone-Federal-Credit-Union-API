@@ -9,19 +9,27 @@ const BANK = 'https://www.redfcuonline.org/';
 const START = process.env.REDSTONE_START || 'https://www.redfcu.org/signin-page/'; // the login form page (the bank root redirects to the homepage, which we skip)
 const BANK_HOSTS = ['redfcu.org', 'redfcuonline.org'];
 const PARTITION = 'persist:redstone'; // keeps the bank's "remember this device" cookie across launches
-const LOG = path.join(os.homedir(), 'Library/Logs/RedstoneLocal.log');
+// macOS: ~/Library/Logs/RedstoneLocal.log. Windows: %APPDATA%\Redstone Local\RedstoneLocal.log. Linux: ~/.config/Redstone Local/.
+const LOG_DIR = process.platform === 'darwin' ? path.join(os.homedir(), 'Library/Logs')
+  : path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Redstone Local');
+try { fs.mkdirSync(LOG_DIR, { recursive: true, mode: 0o700 }); } catch {}
+const LOG = path.join(LOG_DIR, 'RedstoneLocal.log');
 const log = m => { try { fs.appendFileSync(LOG, `[app ${new Date().toISOString()}] ${m}\n`, { mode: 0o600 }); } catch {} };   // owner-only; callers log origins/status, never full URLs or page text
 try { fs.chmodSync(LOG, 0o600); } catch {}   // tighten a log file created by an older build
 
 // Present as a plain Chromium browser: a standard Chromium UA (no "Electron/…" token) and matching client hints.
 const MAJOR = process.versions.chrome.split('.')[0];
-const UA = `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${MAJOR}.0.0.0 Safari/537.36`;
+// Platform token matches the real OS so the UA, client hints and TLS/JS fingerprint agree.
+const PLAT = process.platform === 'win32' ? { ua: 'Windows NT 10.0; Win64; x64', hint: 'Windows' }
+  : process.platform === 'linux' ? { ua: 'X11; Linux x86_64', hint: 'Linux' }
+  : { ua: 'Macintosh; Intel Mac OS X 10_15_7', hint: 'macOS' };
+const UA = `Mozilla/5.0 (${PLAT.ua}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${MAJOR}.0.0.0 Safari/537.36`;
 app.userAgentFallback = UA;
 const SEC_CH_UA = `"Chromium";v="${MAJOR}", "Not_A Brand";v="24"`;
 
 
 const FETCH_HTML = `<!doctype html><meta charset="utf-8"><style>
-  html,body{margin:0;height:100%;background:#17267a;color:#fff;font:600 17px -apple-system,Helvetica,Arial,sans-serif;-webkit-user-select:none;cursor:default}
+  html,body{margin:0;height:100%;background:#17267a;color:#fff;font:600 17px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-user-select:none;cursor:default}
   body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
   .sp{width:34px;height:34px;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:s 0.9s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}</style><div class="sp"></div><div>Fetching information…</div>`;
@@ -300,7 +308,7 @@ else {
     ses.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
       for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];
-      h['sec-ch-ua'] = SEC_CH_UA; h['sec-ch-ua-mobile'] = '?0'; h['sec-ch-ua-platform'] = '"macOS"';
+      h['sec-ch-ua'] = SEC_CH_UA; h['sec-ch-ua-mobile'] = '?0'; h['sec-ch-ua-platform'] = `"${PLAT.hint}"`;
       cb({ requestHeaders: h });
     });
     const loaded = [LEDGER_FILE(), LEDGER_FILE() + '.bak'].map(f => { try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j && j.accounts && typeof j.accounts === 'object' ? { j, f } : null; } catch { return null; } }).find(Boolean);

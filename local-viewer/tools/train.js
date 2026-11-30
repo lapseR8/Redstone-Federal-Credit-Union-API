@@ -9,7 +9,11 @@ const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out'), force = args.includes('--force');
 const csvPath = args.find((a, i) => !a.startsWith('--') && i !== outIdx + 1 || (outIdx < 0 && !a.startsWith('--')));
 if (!csvPath) { console.error('Usage: node train.js <categorized.csv> [--out model.json] [--force]'); process.exit(1); }
-const out = outIdx >= 0 ? args[outIdx + 1] : path.join(os.homedir(), 'Library/Application Support/Redstone Local/model.json');
+// Same folder as Electron's userData for the app named "Redstone Local".
+const dataDir = process.platform === 'darwin' ? path.join(os.homedir(), 'Library/Application Support/Redstone Local')
+  : process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData/Roaming'), 'Redstone Local')
+  : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Redstone Local');
+const out = outIdx >= 0 ? args[outIdx + 1] : path.join(dataDir, 'model.json');
 if (fs.existsSync(out) && !force) { console.error(`${out} already exists (it may hold your corrections). Re-run with --force to replace it, or import the CSV inside the app instead.`); process.exit(2); }
 
 global.window = {};

@@ -1,7 +1,8 @@
 // Learning categorizer. Pure data in, data out: no DOM, no network.
 //   merchant lexicon  : "KROGER" -> {category: count}, with recent amounts to tell apart e.g. gas vs snacks at one store
 //   naive Bayes       : for merchants never seen, from the words in the description (+ whether money came in or went out)
-//   keyword rules     : last resort (categories.js)
+//   built-in rules    : categories.js. Brand-specific ones are trusted outright (so a fresh install is useful on first launch);
+//                       generic-word ones are only a hint that still goes to review
 // Trained from a categorized CSV export and from every manual correction you make.
 (function (RS) {
   const T = RS.tax, C = RS.cats;
@@ -62,8 +63,9 @@
     // echo whatever was taught last, so below MIN_TRAINED examples the keyword rules go first and the guess is only a hint.
     const g = guess(m, desc, delta), trained = trainedN(m) >= MIN_TRAINED;
     if (trained && g && g.conf >= MIN_GUESS) return { cat: g.cat, conf: g.conf, src: 'guess' };
-    const kw = C.keyword(desc);
-    if (!T.isNone(kw)) return { cat: kw, conf: 0.5, src: 'keyword' };
+    // Built-in rules. A confident (brand-specific) rule is trusted from the very first launch; a weak (generic word) one is a hint to review.
+    const kw = C.match(desc, delta);
+    if (!T.isNone(kw.id)) return kw.strong ? { cat: kw.id, conf: 0.9, src: 'rule' } : { cat: kw.id, conf: 0.5, src: 'keyword' };
     return { cat: trained && g ? g.cat : T.NONE, conf: trained && g ? g.conf : 0, src: 'none', hint: trained && g ? g.cat : null };
   }
 

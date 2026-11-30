@@ -6,8 +6,20 @@ The 2015 C# client can't log in any more (`redfcuonline.org` is behind a Cloudfl
 
 **Scope:** this was set up, tested and verified only for Redstone Federal Credit Union (RFCU), and that is all it is intended for. It could likely be adapted to other banks, but that is entirely at your own risk: automated access to your accounts can violate your bank's terms of service, and you are responsible for any consequences.
 
+## Windows
+The desktop app runs on Windows too. With Node.js 18+ installed:
+```powershell
+powershell -ExecutionPolicy Bypass -File local-viewer\build_windows.ps1 -Desktop
+```
+This stages the app into `%LOCALAPPDATA%\Redstone Local\app`, installs Electron there (nothing global), and adds a Start Menu shortcut (plus Desktop with `-Desktop`). Re-run it after editing `desktop/` or `app/`.
+- Data (ledger, prefs, model, bank cookies) lives in `%APPDATA%\Redstone Local`, log in `%APPDATA%\Redstone Local\RedstoneLocal.log`. Wherever this README says `~/Library/Application Support/Redstone Local/` or `~/Library/Logs/`, use those on Windows.
+- Shortcuts are Ctrl+L / Ctrl+D / Ctrl+R. File modes (owner-only) do not apply on Windows; your user-profile folder permissions protect the data.
+- `node local-viewer\tools\train.js file.csv` writes `model.json` to the Windows data folder.
+- The extension + `python local-viewer\server.py` route needs no changes on Windows.
+- Tested on Windows 11: the build script runs and the app window opens at the sign-in step. A real bank login and data fetch on Windows has not been tested.
+
 ## Requirements
-- **macOS** for the desktop app (the build uses `sips`, `iconutil`, `ditto`, `codesign`). The extension + server route also works elsewhere.
+- **macOS** for `build_app.sh` (the build uses `sips`, `iconutil`, `ditto`, `codesign`). On Windows use `build_windows.ps1` (above). The extension + server route works anywhere.
 - **An Electron.app to copy** for the desktop app: `npm install --prefix "$HOME/.redstone-electron" electron` (needs Node.js 18+), or set `ELECTRON_APP=/path/to/Electron.app`. `./local-viewer/build_app.sh` finds it and builds `/Applications/Redstone Local.app` (set `APP_DIR=` to build somewhere else).
 - **Python 3** only for `server.py`; **Node.js** only for `tools/train.js`.
 - Your own Redstone online-banking login. No keys or accounts of the author's are needed or included.
@@ -42,7 +54,7 @@ Log in, paste `grab.js` into the console, then drop the downloaded `redstone-dat
 The window after sign-in is a small budgeting app (`app/`, plain HTML/CSS/JS, no network access). First page: **Transactions**.
 - Every fetch is merged into a local ledger (`~/Library/Application Support/Redstone Local/ledger.json`), so history keeps growing. The app asks the bank for a year at a time, falling back to 90 days if the bank refuses.
 - Search, date range, money in/out, account, category chips with counts, sort (menu or column headers), CSV export of what is shown.
-- Categories are automatic (keyword rules in `app/js/categories.js`, adjust freely). Click a category pill to change it; tick "Always use this for…" to apply it to every transaction from that merchant. Select several rows for a bulk change. Your choices live in `prefs.json` next to the ledger and survive "Forget this device".
+- Categories are automatic from the first launch, with no training needed. Built-in rules in `app/js/categories.js` are of two kinds: **confident** ones (specific brands and unambiguous phrases such as Kroger, Shell, Netflix, Payroll) are filed straight away and not flagged; **weak** ones (generic words such as coffee, store, power, or merchants that sell many things such as Costco) are filled in but flagged "Needs review". Anything no rule matches is also flagged. On the synthetic demo data a fresh install flags about 16% of transactions, down from nearly all; on real data expect more, since real merchants are more varied. Your corrections and any trained `model.json` always take priority over the built-in rules. Adjust the rules freely (`S(...)` = confident, `W(...)` = weak). Click a category pill to change it; tick "Always use this for…" to apply it to every transaction from that merchant. Select several rows for a bulk change. Your choices live in `prefs.json` next to the ledger and survive "Forget this device".
 - Try it without a bank connection: serve `local-viewer/app` and open `index.html?demo`.
 - Shortcuts: `/` focus search, Esc closes a menu or clears the selection.
 

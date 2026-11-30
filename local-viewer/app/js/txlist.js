@@ -24,7 +24,7 @@
           h('td', { class: 'tx-when' }, h('div', null, w.main), w.time ? h('div', { class: 'sub' }, w.time) : null, w.posted ? h('div', { class: 'sub' }, w.posted) : null),
           h('td', { class: 'tx-desc' }, h('div', { class: 'full' }, t.desc || '(no description)'), h('div', { class: 'sub' }, [raw.transactionType ? String(raw.transactionType).replace(/_/g, ' ').toLowerCase() : null, raw.id ? 'id ' + String(raw.id).slice(-6) : null, raw.exportTNUM ? 'ref ' + String(raw.exportTNUM).slice(-6) : null].filter(Boolean).join(', '))),
           h('td', { class: 'tx-acct' }, h('div', null, t.acctName), t.mask ? h('div', { class: 'sub' }, '*' + String(t.mask).replace(/^\*+/, '')) : null),
-          h('td', { class: 'tx-cat' }, cat, h('div', { class: 'sub' }, ({ you: 'set by you', pinned: 'pinned merchant', learned: 'learned', guess: 'guess', keyword: 'keyword guess', rule: 'rule', none: 'unknown' })[t.src] || '')),
+          h('td', { class: 'tx-cat' }, cat, h('div', { class: 'sub' }, ({ you: 'set by you', pinned: 'pinned merchant', learned: 'learned', guess: 'guess', keyword: 'keyword guess', rule: 'built-in rule', none: 'unknown' })[t.src] || '')),
           h('td', { class: 'r num' }, h('span', { class: 'amt' + (t.delta > 0 ? ' pos' : '') }, signed(t.delta)), h('div', { class: 'sub' }, 'bal ' + money(t.balance))));
       });
       wrap.replaceChildren(h('table', { class: 'tx tx-mini' }, h('thead', null, h('tr', null, h('th', null, 'Date'), h('th', null, 'Description'), h('th', null, 'Account'), h('th', null, 'Category'), h('th', { class: 'r' }, 'Amount'))), h('tbody', null, ...rows)),
