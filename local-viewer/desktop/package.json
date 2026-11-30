@@ -1,0 +1,8 @@
+{
+  "name": "redstone-local",
+  "productName": "Redstone Local",
+  "version": "1.0.0",
+  "description": "Standalone window for the Redstone local viewer",
+  "main": "main.js",
+  "private": true
+}

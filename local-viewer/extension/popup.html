@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body{font:13px system-ui,sans-serif;width:280px;margin:0;padding:12px;color:#1b1f24}
+  @media (prefers-color-scheme:dark){body{background:#1a1f26;color:#e8eaed}input{background:#111418;color:inherit;border:1px solid #333}}
+  label{display:block;margin:8px 0 3px;color:#6b7280} input{width:100%;box-sizing:border-box;padding:6px}
+  button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#2f5bea;color:#fff;cursor:pointer}
+  #msg{margin-top:8px;min-height:1.2em}
+</style></head><body>
+  <b>Redstone Local Sync</b>
+  <label for="token">Token (from the server console)</label>
+  <input id="token" type="password" autocomplete="off">
+  <label for="auto">Auto-refresh every N minutes (0 = only when asked)</label>
+  <input id="auto" type="number" min="0" value="0">
+  <button id="save">Save</button>
+  <button id="now">Update now</button>
+  <div id="msg"></div>
+  <script src="popup.js"></script>
+</body></html>

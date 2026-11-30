@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redstone Local Viewer</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--mute:#6b7280;--line:#e5e7eb;--pos:#0a7d3b;--neg:#b42318;--acc:#2f5bea}
+  @media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--ink:#e8eaed;--mute:#9aa3ad;--line:#2a313a;--pos:#4ade80;--neg:#f87171;--acc:#7c9cff}}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mute);margin-bottom:16px}
+  #drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;background:var(--card)}
+  #drop.over{border-color:var(--acc)}button,input[type=search]{font:inherit;color:inherit}
+  button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+  .card.sel{outline:2px solid var(--acc)}.card .t{color:var(--mute);font-size:13px}.card .b{font-size:24px;font-weight:650;margin-top:4px}
+  .bar{display:flex;gap:10px;align-items:center;margin:8px 0}
+  input[type=search]{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500;font-size:13px}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.pos{color:var(--pos)}.neg{color:var(--neg)}
+  .warn{color:var(--mute);font-size:13px;margin-top:10px}
+  @media(max-width:600px){th:nth-child(4),td:nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Redstone Local Viewer</h1>
+  <div class="sub">Runs entirely in this page. The file you load is never uploaded or stored.</div>
+  <div class="bar" id="live" hidden><button id="refresh">Refresh from bank</button><span id="liveStatus" class="sub"></span></div>
+  <div id="drop">
+    Drop <b>redstone-data.json</b> here, or
+    <input id="file" type="file" accept=".json" hidden>
+    <button id="pick">Choose file</button>
+    <button id="demo" class="ghost">Load demo data</button>
+  </div>
+  <div id="view" hidden>
+    <div class="cards" id="cards"></div>
+    <div class="bar"><input id="q" type="search" placeholder="Filter transactions…"><span id="count" class="sub"></span></div>
+    <table><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th><th>Type</th><th class="n">Balance after</th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="warn" id="meta"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const money = n => (isFinite(n) ? n.toLocaleString(undefined,{style:'currency',currency:'USD'}) : '—');
+const num = v => { const n = parseFloat(String(v).replace(/[$,()]/g,'')); return isNaN(n) ? NaN : n; };
+const isCredit = t => /CREDIT|DEPOSIT|DIVIDEND|INTEREST|REFUND/i.test(t || '');
+function parseDate(s){ const iso = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if (iso) return new Date(+iso[1], +iso[2]-1, +iso[3]); const m =String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[1]-1, +m[2]) : (isNaN(Date.parse(s)) ? null : new Date(s)); }
+let data = null, selected = 0;
+
+function load(obj){
+  if (!obj || !Array.isArray(obj.accounts)) { alert('This does not look like a redstone-data.json file.'); return; }
+  data = obj; if (selected >= obj.accounts.length) selected = 0; $('drop').hidden = true; $('view').hidden = false; render();
+}
+function render(){
+  const cards = $('cards'); cards.replaceChildren();
+  data.accounts.forEach((a, i) => {
+    const d = document.createElement('div'); d.className = 'card' + (i === selected ? ' sel' : '');
+    const ac = a.account;
+    const t = document.createElement('div'); t.className = 't'; t.textContent = `${ac.nickname || ac.description || ac.accountType || 'Account'} ${ac.displayAccountNumber || ''}`;
+    const b = document.createElement('div'); b.className = 'b'; b.textContent = money(num(ac.currentBalance ?? ac.balance));
+    const av = document.createElement('div'); av.className = 't';
+    if (ac.availableBalance != null) av.textContent = `Available ${money(num(ac.availableBalance))}`;
+    d.append(t, b, av); d.onclick = () => { selected = i; render(); }; cards.append(d);
+  });
+  rows();
+}
+function rows(){
+  const a = data.accounts[selected]; const q = $('q').value.toLowerCase(); const tb = $('rows'); tb.replaceChildren();
+  const list = (a.transactions || []).map(t => ({t, d: parseDate(t.transactionDate)}))
+    .sort((x, y) => (y.d||0) - (x.d||0))
+    .filter(({t}) => !q || JSON.stringify(t).toLowerCase().includes(q));
+  // If the data carries signed amounts, trust the sign; otherwise infer credit/debit from the transaction type.
+  const signed = (a.transactions || []).some(t => num(t.amount) < 0);
+  list.forEach(({t, d}) => {
+    const tr = document.createElement('tr'); const amt = Math.abs(num(t.amount)); const cr = signed ? num(t.amount) > 0 : isCredit(t.transactionType);
+    const cells = [d ? d.toLocaleDateString() : (t.transactionDate || ''), t.description || t.generatedDescription || '',
+      (cr ? '+' : '−') + money(amt).replace('-', ''), (t.transactionType || '').replace(/_/g, ' ').toLowerCase(), money(num(t.ledgerBalance))];
+    cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 2) td.className = 'n ' + (cr ? 'pos' : 'neg'); if (i === 4) td.className = 'n'; tr.append(td); });
+    tb.append(tr);
+  });
+  $('count').textContent = `${list.length} transaction${list.length === 1 ? '' : 's'}`;
+  $('meta').textContent = `Fetched ${data.fetchedAt ? new Date(data.fetchedAt).toLocaleString() : '?'} · last ${data.days || '?'} days. ` +
+    'If amounts are unsigned, credit/debit is inferred from transaction type; check against your statement.';
+}
+$('q').oninput = () => data && rows();
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => read(e.target.files[0]);
+const dz = $('drop');
+['dragover','dragenter'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => read(e.dataTransfer.files[0]));
+function read(f){ if (!f) return; const r = new FileReader(); r.onload = () => { try { load(JSON.parse(r.result)); } catch { alert('Not valid JSON.'); } }; r.readAsText(f); }
+// Live mode: when served by server.py (http://127.0.0.1:8765/#t=TOKEN), poll it and offer a Refresh button.
+(() => {
+  // Bridge mode: running inside the Redstone Local desktop app (no server involved).
+  if (window.redstoneApp) {
+    const A = window.redstoneApp; let have = 0, cur = null;
+    $('live').hidden = false; $('drop').hidden = true;
+    const ago = ms => { const s = Math.round(ms / 1000); return s < 90 ? s + 's' : Math.round(s / 60) + ' min'; };
+    const paint = () => {
+      if (!cur) return;
+      let t = have ? `Updated ${ago(Date.now() - have)} ago` : 'No data yet. Sign in to Redstone.';
+      if (cur.kind === 'saved') t = `Saved data from ${ago(Date.now() - have)} ago (not signed in)`;
+      if (cur.kind === 'requested') t = 'Updating…';
+      if (cur.kind === 'error') t = 'Update failed: ' + cur.message + (have ? ` (showing data from ${ago(Date.now() - have)} ago)` : '');
+      $('liveStatus').textContent = t;
+    };
+    const apply = s => { if (!s) return; cur = s; if (s.data && s.updatedAt !== have) { have = s.updatedAt; load(s.data); } paint(); };
+    $('refresh').onclick = () => A.refresh();
+    A.onUpdate(apply); A.getState().then(apply); setInterval(paint, 5000);
+    return;
+  }
+  if (!location.protocol.startsWith('http')) return;
+  const m = location.hash.match(/t=([\w-]+)/);
+  let token = null;
+  try { if (m) sessionStorage.setItem('rs_token', m[1]); token = sessionStorage.getItem('rs_token'); } catch { token = m && m[1]; }
+  if (m) history.replaceState(null, '', location.pathname);
+  if (!token) return;
+  const H = { 'X-Token': token, 'Content-Type': 'application/json' };
+  let have = 0;
+  $('live').hidden = false;
+  $('refresh').onclick = async () => { $('liveStatus').textContent = 'Requesting…'; try { await fetch('/api/refresh', { method: 'POST', headers: H, body: '{}' }); } catch {} };
+  const ago = ms => { const s = Math.round(ms / 1000); return s < 90 ? s + 's' : Math.round(s / 60) + ' min'; };
+  async function poll() {
+    try {
+      const r = await fetch('/api/state?have=' + have, { headers: H });
+      if (r.status === 401) { $('liveStatus').textContent = 'Bad token. Reopen the URL printed by server.py.'; return; }
+      const s = await r.json();
+      if (s.data && s.updatedAt !== have) { have = s.updatedAt; load(s.data); }
+      let t = have ? `Updated ${ago(s.now - have)} ago` : 'No data yet. Press Refresh (with the bank tab open and logged in).';
+      if (s.kind === 'requested') t = s.extensionSeenAt && s.now - s.extensionSeenAt < 15000 ? 'Updating…' : 'Waiting for the extension. Is a logged-in redfcuonline.org tab open?';
+      if (s.kind === 'error') t = 'Last update failed: ' + s.message + (have ? ` (showing data from ${ago(s.now - have)} ago)` : '');
+      $('liveStatus').textContent = t;
+    } catch { $('liveStatus').textContent = 'Local server not reachable.'; }
+  }
+  poll(); setInterval(poll, 2000);
+})();
+$('demo').onclick = () => load({fetchedAt:new Date().toISOString(),days:90,accounts:[
+  {account:{id:'1',accountType:'SHARE_DRAFT',displayAccountNumber:'*1234',balance:'1842.37'},transactions:[
+    {transactionDate:'11/26/2026',generatedDescription:'PAYROLL DEPOSIT',amount:'2150.00',transactionType:'MISCELLANEOUS_CREDIT',ledgerBalance:'1842.37'},
+    {transactionDate:'11/24/2026',generatedDescription:'POS DEBIT - GROCERY',amount:'86.41',transactionType:'POS_DEBIT',ledgerBalance:'-307.63'}]},
+  {account:{id:'2',accountType:'SAVINGS',displayAccountNumber:'*0001',balance:'5000'},transactions:[]}]});
+</script>
+</body>
+</html>

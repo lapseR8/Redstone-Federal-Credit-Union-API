@@ -1,0 +1,23 @@
+
+# local viewer data (contains real account info)
+redstone-data*.json
+local-viewer/.token
+__pycache__/
+
+# private finance data and training files: never commit
+ledger.json
+prefs.json
+model.json
+*.csv
+
+# machine/editor noise and anything that could hold secrets or personal data
+.DS_Store
+node_modules/
+.env
+.env.*
+*.log
+*.bak
+*.tmp
+local-viewer/**/.token
+shot-*.png
+debug-*.png

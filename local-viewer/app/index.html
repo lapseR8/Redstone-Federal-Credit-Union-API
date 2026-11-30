@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Redstone Local</title>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="rough-svg" filterUnits="userSpaceOnUse" x="-200" y="-200" width="4000" height="4000"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <pattern id="hatch-in" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="8" stroke-width="1.3" style="stroke:var(--c-in)" opacity=".4"/></pattern>
+  <pattern id="hatch-out" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><line x1="0" y1="0" x2="0" y2="8" stroke-width="1.3" style="stroke:var(--c-out)" opacity=".4"/></pattern>
+  <symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3.5 3.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M10 4v12M5.5 11.5 10 16l4.5-4.5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 20 20"><path d="m6 8 4 4 4-4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9m0-9-9 9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5V6h-2.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 20 20"><path d="M10 3.5v9m-4-4 4 4 4-4M4 16h12"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 20 20"><path d="M10 13.5v-9m-4 4 4-4 4 4M4 16h12"/></symbol>
+  <symbol id="i-list" viewBox="0 0 20 20"><path d="M7 5.5h9M7 10h9M7 14.5h9M4 5.5h.01M4 10h.01M4 14.5h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1.5"/><rect x="11" y="3.5" width="5.5" height="5.5" rx="1.5"/><rect x="3.5" y="11" width="5.5" height="5.5" rx="1.5"/><rect x="11" y="11" width="5.5" height="5.5" rx="1.5"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 20 20"><path d="M10 3.5a6.5 6.5 0 1 0 6.5 6.5H10z"/><path d="M12.5 3.8A6.5 6.5 0 0 1 16.2 7.5h-3.7z"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 20 20"><path d="m3.5 14 4.5-4.5 3 3L16.5 6M12.5 6h4v4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 20 20"><path d="M3.5 10.2V4.5h5.7l7.3 7.3-5.7 5.7z"/><circle cx="7" cy="8" r="1"/></symbol>
+  <symbol id="i-target" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="3"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 20 20"><path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H15m0 0-2-2m2 2-2 2M16 11v1.5a2.5 2.5 0 0 1-2.5 2.5H5m0 0 2 2m-2-2 2-2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 20 20"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5H15v2.5M4 6.5V14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 14V9a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 1 4 6.5z"/><path d="M13 11.5h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 20 20"><path d="M4 6h5M13 6h3M4 14h2M10 14h6"/><circle cx="11" cy="6" r="1.8"/><circle cx="8" cy="14" r="1.8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 20 20"><path d="M10 3.5v4m0 5v4M3.5 10h4m5 0h4M5.5 5.5l2.5 2.5m4 4 2.5 2.5m0-9L12 8m-4 4-2.5 2.5"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side" aria-label="Main">
+    <div class="brand">Redstone Local</div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">Overview</div>
+      <a class="nav-item" href="#/dashboard" data-route="dashboard"><svg class="ic"><use href="#i-grid"/></svg>Dashboard</a>
+      <a class="nav-item" href="#/transactions" data-route="transactions"><svg class="ic"><use href="#i-list"/></svg>Transactions</a>
+      <div class="nav-group">Spend</div>
+      <a class="nav-item" href="#/spending" data-route="spending"><svg class="ic"><use href="#i-pie"/></svg>Spending</a>
+      <a class="nav-item" href="#/trends" data-route="trends"><svg class="ic"><use href="#i-trend"/></svg>Trends</a>
+      <a class="nav-item" href="#/recurring" data-route="recurring"><svg class="ic"><use href="#i-repeat"/></svg>Recurring</a>
+      <a class="nav-item" href="#/plan" data-route="plan"><svg class="ic"><use href="#i-sliders"/></svg>Plan</a>
+      <span class="nav-item is-soon" aria-disabled="true"><svg class="ic"><use href="#i-target"/></svg>Budgets<small>Soon</small></span>
+      <span class="nav-item is-soon" aria-disabled="true"><svg class="ic"><use href="#i-wallet"/></svg>Cash flow<small>Soon</small></span>
+      <div class="nav-group">Teach</div>
+      <a class="nav-item" href="#/categories" data-route="categories"><svg class="ic"><use href="#i-tag"/></svg>Categories<span class="badge" id="reviewBadge" hidden></span></a>
+    </nav>
+    <label class="appearance"><span>Appearance</span>
+      <span class="select"><select id="themeSel" aria-label="Appearance"><option value="system">Match system</option><option value="light">Light</option><option value="dark">Dark</option><option value="notebook">Notebook</option></select><svg class="ic"><use href="#i-chevron"/></svg></span>
+    </label>
+    <div class="credit">Brand icons: Font Awesome Free, CC BY 4.0. Marks belong to their owners.</div>
+    <div class="sync">
+      <div class="sync-text" id="syncText" role="status" aria-live="polite">No data yet</div>
+      <button class="btn btn-quiet" id="refreshBtn" type="button" hidden><svg class="ic"><use href="#i-refresh"/></svg>Refresh from bank</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <section class="page" id="page-dashboard" hidden></section>
+    <section class="page" id="page-spending" hidden></section>
+    <section class="page" id="page-trends" hidden></section>
+    <section class="page" id="page-categories" hidden></section>
+    <section class="page" id="page-recurring" hidden></section>
+    <section class="page" id="page-plan" hidden></section>
+
+    <section class="page" id="page-transactions" hidden>
+      <header class="page-head">
+        <h1>Transactions</h1>
+        <div class="head-actions">
+          <button class="btn" id="exportBtn" type="button"><svg class="ic"><use href="#i-download"/></svg>Export CSV</button>
+        </div>
+      </header>
+
+      <section class="toolbar" aria-label="Filters">
+        <label class="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="Search description, amount, category" autocomplete="off" spellcheck="false">
+          <kbd>/</kbd>
+        </label>
+        <div class="seg" role="group" aria-label="Date range" id="rangeSeg">
+          <button type="button" data-range="30d">30 days</button>
+          <button type="button" data-range="90d">90 days</button>
+          <button type="button" data-range="year">This year</button>
+          <button type="button" data-range="all">All time</button>
+          <button type="button" data-range="custom">Custom</button>
+        </div>
+        <div class="seg" role="group" aria-label="Money direction" id="flowSeg">
+          <button type="button" data-flow="all">All</button>
+          <button type="button" data-flow="in">Money in</button>
+          <button type="button" data-flow="out">Money out</button>
+        </div>
+        <label class="select" id="acctWrap" hidden>
+          <span class="sr">Account</span>
+          <select id="acct"></select>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </label>
+        <label class="select">
+          <span class="sr">Sort by</span>
+          <select id="sortSel"></select>
+          <svg class="ic"><use href="#i-chevron"/></svg>
+        </label>
+        <button class="btn" id="xferBtn" type="button" aria-pressed="false">Transfers hidden</button>
+      </section>
+
+      <div class="custom-range" id="customRange" hidden>
+        <label>From <input type="date" id="from"></label>
+        <label>To <input type="date" id="to"></label>
+      </div>
+
+      <section class="chips" id="chips" aria-label="Categories"></section>
+      <section class="chips sub" id="subchips" aria-label="Sub-categories" hidden></section>
+      <section class="summary" id="summary" aria-label="Summary of shown transactions"></section>
+
+      <div class="table-wrap" id="tableWrap">
+        <table class="tx" id="tx">
+          <thead>
+            <tr>
+              <th class="c-sel"><input type="checkbox" id="selAll" aria-label="Select all shown transactions"></th>
+              <th class="c-date" aria-sort="none"><button type="button" data-sort="date">Date<svg class="ic"><use href="#i-arrow"/></svg></button></th>
+              <th class="c-desc" aria-sort="none"><button type="button" data-sort="desc">Description<svg class="ic"><use href="#i-arrow"/></svg></button></th>
+              <th class="c-cat" aria-sort="none"><button type="button" data-sort="cat">Category<svg class="ic"><use href="#i-arrow"/></svg></button></th>
+              <th class="c-amt" aria-sort="none"><button type="button" data-sort="amount">Amount<svg class="ic"><use href="#i-arrow"/></svg></button></th>
+              <th class="c-bal">Balance</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden></div>
+        <div class="more" id="more" hidden></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="bulk" id="bulk" hidden role="region" aria-label="Selected transactions">
+  <span id="bulkCount"></span>
+  <button class="btn btn-primary" id="bulkSet" type="button">Set category</button>
+  <button class="btn" id="bulkClear" type="button">Clear</button>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="fileIn" accept=".json" hidden>
+<input type="file" id="csvIn" accept=".csv,text/csv" hidden>
+
+<script src="js/taxonomy.js"></script>
+<script src="js/categories.js"></script>
+<script src="js/model.js"></script>
+<script src="js/transfers.js"></script>
+<script src="js/store.js"></script>
+<script src="js/util.js"></script>
+<script src="js/brands.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/txlist.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/transactions.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/categories-page.js"></script>
+<script src="js/recurring.js"></script>
+<script src="js/recurring-page.js"></script>
+<script src="js/plan-core.js"></script>
+<script src="js/plan-page.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
