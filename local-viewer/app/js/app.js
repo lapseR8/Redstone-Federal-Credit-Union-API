@@ -86,6 +86,7 @@
   }
 
   // ---- appearance ----
+  $('expectedBtn').addEventListener('click', () => RS.expected.open());
   $('themeSel').value = RS.theme.get();
   $('themeSel').addEventListener('change', e => RS.theme.set(e.target.value));
   document.addEventListener('themechange', () => { $('themeSel').value = RS.theme.get(); });

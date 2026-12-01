@@ -524,3 +524,22 @@ html[data-theme="notebook"] .sync-text, html[data-theme="notebook"] .appearance,
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* expected income and bills dialog */
+.nav-btn { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; margin-top: 6px; }
+.nav-btn:hover { background: var(--surface-hover); color: var(--ink); }
+.nav-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dlg { width: min(560px, calc(100vw - 32px)); max-height: min(720px, 90vh); overflow: auto; padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+.dlg::backdrop { background: var(--scrim); }
+.dlg > * + * { margin-top: 12px; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .dlg-head h2 { margin: 0; font-size: 18px; }
+.fld.chk { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 36px; color: var(--ink-2); } .fld.chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+.ex-list { list-style: none; margin: 0; padding: 0; display: grid; } .ex-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); } .ex-row.is-done { opacity: 0.6; } .ex-row .grow { min-width: 0; }
+.outlook table { width: 100%; border-collapse: collapse; font-size: 14px; } .outlook th, .outlook td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line-soft); } .outlook th:first-child, .outlook td:first-child { text-align: left; }
+.outlook th { color: var(--ink-3); font-weight: 500; font-size: 13px; } .outlook .est { color: var(--ink-3); }
+
+.payprev { padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); font-size: 14px; display: grid; gap: 2px; } .payprev[hidden] { display: none; }
+
+.taxbox { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); } .taxbox[hidden] { display: none; } .small { font-size: 13px; margin: 0; }
+.paytbl { width: 100%; border-collapse: collapse; font-size: 14px; } .paytbl th, .paytbl td { padding: 4px 6px; text-align: right; } .paytbl th:first-child, .paytbl td:first-child { text-align: left; } .paytbl th { color: var(--ink-3); font-weight: 500; font-size: 13px; }
+.paytbl .gross td { font-weight: 600; } .paytbl .net td { border-top: 1px solid var(--line); font-weight: 700; padding-top: 7px; }

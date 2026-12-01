@@ -3,22 +3,24 @@
 (function (RS) {
   const DAY = 864e5, MONTH = 30.4375;
   const CADENCES = [
-    { id: 'weekly', label: 'Weekly', days: 7, tol: 1.6 },
-    { id: 'biweekly', label: 'Every 2 weeks', days: 14, tol: 2.2 },
-    { id: 'semimonthly', label: 'Twice a month', days: MONTH / 2, tol: 3.4 },
-    { id: 'monthly', label: 'Monthly', days: MONTH, tol: 3.6 },
-    { id: 'quarterly', label: 'Every 3 months', days: 91.3, tol: 6 },
-    { id: 'yearly', label: 'Yearly', days: 365.25, tol: 10 },
+    { id: 'weekly', perYear: 52, label: 'Weekly', days: 7, tol: 1.6 },
+    { id: 'biweekly', perYear: 26, label: 'Every 2 weeks', days: 14, tol: 2.2 },
+    { id: 'semimonthly', perYear: 24, label: 'Twice a month', days: MONTH / 2, tol: 3.4 },
+    { id: 'monthly', perYear: 12, label: 'Monthly', days: MONTH, tol: 3.6 },
+    { id: 'quarterly', perYear: 4, label: 'Every 3 months', days: 91.3, tol: 6 },
+    { id: 'yearly', perYear: 1, label: 'Yearly', days: 365.25, tol: 10 },
   ];
-  const CAD = Object.fromEntries(CADENCES.map(c => [c.id, c]));
+  const ONCE = { id: 'once', label: 'One time', perYear: 0, days: 0, tol: 0 };        // a single expected payment or paycheck (never detected, only entered by hand)
+  const CAD = Object.fromEntries(CADENCES.concat([ONCE]).map(c => [c.id, c]));
   const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-  const monthlyEq = (amount, cadId) => amount * (MONTH / CAD[cadId].days);
+  const monthlyEq = (amount, cadId) => (cadId === 'once' ? 0 : amount * CAD[cadId].perYear / 12);
   const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const parseDay = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
   const addMonths = (d, n) => { const r = new Date(d.getFullYear(), d.getMonth() + n, 1); r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; };
   // the occurrence that follows `d` for a cadence (months are calendar months, so "the 5th" stays "the 5th")
   const clampDay = (y, m, day) => Math.min(day, new Date(y, m + 1, 0).getDate());
   const step = (d, cadId, dom) => {
+    if (cadId === 'once') return null;
     if (cadId === 'monthly') return addMonths(d, 1);
     if (cadId === 'quarterly') return addMonths(d, 3);
     if (cadId === 'yearly') return addMonths(d, 12);
@@ -104,14 +106,17 @@
 
   // ---- items: what the user confirmed or added, with upcoming dates ----
   // prefs.recurring = { confirmed: {key: item}, dismissed: {key: true}, manual: [item] }; item = { id, name, kind, amount, cadenceId, due, parent, hue, sign }
+  // The next date on or after `from`, or null when the item is finished (a one-time item in the past, or a repeating one past its optional end date).
   function nextOccurrence(item, from) {
-    let d = parseDay(item.due) || from, guard = 0;
+    const due = parseDay(item.due) || from, end = item.end ? parseDay(item.end) : null;
+    if (item.cadenceId === 'once') return due >= from && (!end || due <= end) ? due : null;
+    let d = due, guard = 0;
     while (d < from && guard++ < 800) d = step(d, item.cadenceId, item.dom);
-    return d;
+    return end && d > end ? null : d;
   }
   function occurrencesBetween(item, a, b) {
-    const out = []; let d = nextOccurrence(item, a), guard = 0;
-    while (d <= b && guard++ < 400) { out.push(d); d = step(d, item.cadenceId, item.dom); }
+    const out = [], end = item.end ? parseDay(item.end) : null; let d = nextOccurrence(item, a), guard = 0;
+    while (d && d <= b && guard++ < 400) { out.push(d); if (item.cadenceId === 'once') break; d = step(d, item.cadenceId, item.dom); if (end && d > end) break; }
     return out;
   }
   function view(txns, rec, now = new Date()) {
@@ -127,8 +132,8 @@
       items.push(item);
     }
     for (const m of rec.manual || []) items.push(Object.assign({}, m, { source: 'manual', key: 'manual:' + m.id }));
-    for (const it of items) { it.next = nextOccurrence(it, today); it.daysAway = Math.round((+it.next - +today) / DAY); it.monthly = monthlyEq(it.amount, it.cadenceId); }
-    items.sort((a, b) => a.next - b.next);
+    for (const it of items) { it.next = nextOccurrence(it, today); it.ended = !it.next; it.daysAway = it.next ? Math.round((+it.next - +today) / DAY) : null; it.monthly = it.ended ? 0 : monthlyEq(it.amount, it.cadenceId); }
+    items.sort((a, b) => (a.ended - b.ended) || ((a.next || 0) - (b.next || 0)));
     return { candidates, items, dismissedCount: Object.keys(dismissed).length };
   }
   const totals = items => { let bills = 0, income = 0; for (const it of items) (it.kind === 'income' ? (income += it.monthly) : (bills += it.monthly)); return { bills, income }; };
@@ -139,5 +144,30 @@
     return out.sort((a, b) => a.date - b.date || b.item.amount - a.item.amount);
   };
 
-  RS.recurring = { CADENCES, CAD, detect, view, totals, committedByParent, upcoming, nextOccurrence, monthlyEq, isoDay, parseDay, step };
+  // Month-by-month outlook from the tracked items. The current month counts only what is still to come (the rest is already in your transactions).
+  function project(items, months, now = new Date()) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+    for (let i = 0; i < months; i++) {
+      const start = new Date(today.getFullYear(), today.getMonth() + i, 1), last = new Date(today.getFullYear(), today.getMonth() + i + 1, 0), from = i === 0 ? today : start;
+      const row = { start, income: 0, bills: 0, estimated: false, items: [] };
+      for (const it of items) for (const d of occurrencesBetween(it, from, last)) {
+        if (it.kind === 'income') { row.income += it.amount; if (it.estimate) row.estimated = true; } else row.bills += it.amount;
+        row.items.push({ item: it, date: d });
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  // Salary -> pay per paycheck. basis: 'year' | 'month' | 'check' (already per paycheck). takeHome: % of the salary that actually lands in the bank (after taxes).
+  const perCheck = (basis, total, takeHome, cadId, calc, autoOther) => {
+    if (calc && basis !== 'check' && CAD[cadId] && CAD[cadId].perYear && RS.pay) return RS.pay.estimate(RS.pay.fromCalc(calc, basis === 'month' ? total * 12 : total, cadId, autoOther)).netCheck;
+    const n = CAD[cadId] ? CAD[cadId].perYear : 0, tk = (Number.isFinite(takeHome) && takeHome > 0 ? takeHome : 100) / 100;
+    if (basis === 'check' || !n) return Math.round(total * 100) / 100;
+    return Math.round((basis === 'month' ? total * 12 : total) * tk / n * 100) / 100;
+  };
+
+  // One line about how an income item was entered, e.g. "Salary $78,000 a year (80% take-home)"; '' for plain items.
+  const salaryNote = it => !it.salary ? '' : `Salary ${'$' + Math.round(it.salary.total).toLocaleString('en-US')} a ${it.salary.basis === 'month' ? 'month' : 'year'}${it.salary.calc ? ', take-home estimated' + (it.salary.calc.state ? ' (' + it.salary.calc.state + ')' : '') : it.salary.takeHome && it.salary.takeHome < 100 ? `, ${it.salary.takeHome}% take-home` : ''}`;
+  RS.recurring = { perCheck, salaryNote, ONCE, project, occurrencesBetween, CADENCES, CAD, detect, view, totals, committedByParent, upcoming, nextOccurrence, monthlyEq, isoDay, parseDay, step };
 })(window.RS = window.RS || {});

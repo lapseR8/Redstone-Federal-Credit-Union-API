@@ -12,6 +12,9 @@ The 2015 C# client can't log in any more (`redfcuonline.org` is behind a Cloudfl
 - **Python 3** only for `server.py`; **Node.js** only for `tools/train.js`.
 - Your own Redstone online-banking login. No keys or accounts of the author's are needed or included.
 
+## Take-home pay estimator
+When you add income as a salary, **Expected pay & bills** can estimate your take-home from your state (plus county or city where a table exists: Maryland, Indiana and a few cities), filing status, children, 401(k), health premiums, HSA and other deductions. The tables in `app/js/taxdata.js` are tax year 2026, researched from IRS, SSA and state revenue sources; states with approximate figures say so in the form. It is an estimate (standard deduction, wages only), not tax advice: if you know your real take-home, enter it per paycheck instead.
+
 ## Your data stays on your computer
 Nothing is sent anywhere except to the bank, from your own session. Everything the app saves lives in `~/Library/Application Support/Redstone Local/` (ledger, category choices, trained model, bank cookies) and a log at `~/Library/Logs/RedstoneLocal.log` (status messages only: no balances, descriptions or full URLs), all owner-only. These paths and `redstone-data*.json`, `.token`, `*.csv` are gitignored: never commit or share them.
 

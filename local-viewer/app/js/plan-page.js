@@ -62,7 +62,7 @@
     const tile = spec.kind === 'savings' ? h('span', { class: 'tile is-brand' }, RS.icons.icon('piggy')) : spec.kind === 'income' ? RS.icons.tile({ parent: 'Income', hue: parentHue('Income') }) : RS.icons.tile({ parent: spec.tileParent, hue: spec.hue });
     const unitWrap = h('label', { class: 'numin' }, money$ ? h('span', { class: 'pre' }, '$') : null, num, money$ ? null : h('span', { class: 'post' }, '%'));
     const el = h('div', { class: 'prow' }, tile,
-      h('div', { class: 'pname' }, h('div', { class: 'nm' }, spec.name), h('div', { class: 'sub' }, spec.key === 'income' ? `now ${money0(spec.base)}` : `now ${money0(spec.base)} a month`), spec.removable ? h('button', { class: 'link', type: 'button', onclick: () => { delete PS.scn.items[spec.key]; PS.dirty = true; render(false); } }, 'Remove') : null),
+      h('div', { class: 'pname' }, h('div', { class: 'nm' }, spec.name), h('div', { class: 'sub' }, spec.key === 'income' ? (spec.expected ? `expected ${money0(spec.base)}` : `now ${money0(spec.base)}`) : `now ${money0(spec.base)} a month`), spec.removable ? h('button', { class: 'link', type: 'button', onclick: () => { delete PS.scn.items[spec.key]; PS.dirty = true; render(false); } }, 'Remove') : null),
       h('div', { class: 'ptrack' }, slider, tick, warn), h('div', { class: 'pnum' }, unitWrap, eq, chip));
     paint(false, false);
     return { el, paint, key: spec.key };
@@ -73,10 +73,13 @@
     const root = $('page-plan');
     if (!S.txns.length) return root.replaceChildren(h('div', { class: 'card empty-page' }, h('h2', null, 'Nothing to plan from yet'), h('p', null, 'The planner starts from your recent monthly average, so it needs some transactions first.')));
     const base = P.baseline(S.txns, S.accounts);
+    // Income you told the app to expect (new job, side income) beats a backward-looking average: it is the number the plan should start from.
+    const expectedInc = R.totals(R.view(S.txns, S.prefs.recurring).items.filter(i => !i.ended)).income, useExpected = expectedInc > 0;
+    if (useExpected) base.income = Math.round(Math.min(expectedInc, P.INCOME_MAX) * 100) / 100;
     if (!PS.scn || (!PS.dirty && !PS.loadedId)) PS.scn = P.fromBaseline(base);
     for (const k of Object.keys(base.items)) if (!(k in PS.scn.items) && !PS.dirty) PS.scn.items[k] = base.items[k];
     const committed = R.committedByParent(R.view(S.txns, S.prefs.recurring).items);
-    const rows = [row({ key: 'income', name: 'Income', kind: 'income', base: base.income }), row({ key: 'savings', name: 'Savings', kind: 'savings', base: base.savings })];
+    const rows = [row({ key: 'income', name: 'Income', kind: 'income', base: base.income, expected: useExpected }), row({ key: 'savings', name: 'Savings', kind: 'savings', base: base.savings })];
     const keys = Object.keys(PS.scn.items).sort((a, b) => (base.items[b] || 0) - (base.items[a] || 0) || (PS.scn.items[b] || 0) - (PS.scn.items[a] || 0));
     const spendRows = keys.map(k => row({ key: k, name: k, kind: 'spend', base: base.items[k] || 0, committed: committed[k] || 0, tileParent: k, hue: parentHue(k), removable: !(k in base.items) }));
     const addable = T.parents.filter(p => !['Transfer', 'Income', 'Uncategorized'].includes(p.name) && !(p.name in PS.scn.items));
@@ -138,7 +141,7 @@
           PS.loadedId ? h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => { plans.list = saved.filter(p => p.id !== PS.loadedId); PS.loadedId = null; PS.scn = P.fromBaseline(base); PS.dirty = false; S.afterPrefsOnly(); } }, RS.icons.icon('trash'), 'Delete') : null));
     const side = h('aside', { class: 'card pside' }, h('header', { class: 'card-head' }, h('h2', null, 'What it adds up to'), L.dirty), L.left, L.leftNote, L.fit, h('div', { class: 'sp' }), L.bar, L.barNote, h('div', { class: 'sp' }), L.compare, h('div', { class: 'sp' }), L.proj, h('div', { class: 'sp' }), h('div', { class: 'scen' }, pick), actions);
 
-    const head = h('header', { class: 'page-head' }, h('div', null, h('h1', null, 'Plan'), h('p', { class: 'lede' }, `A sandbox. Starts from your average of the last ${base.months === 1 ? 'month' : base.months + ' months'}; drag or type to see what changes. Nothing here touches your real money.`)));
+    const head = h('header', { class: 'page-head' }, h('div', null, h('h1', null, 'Plan'), h('p', { class: 'lede' }, `A sandbox. Spending and savings start from your average of the last ${base.months === 1 ? 'month' : base.months + ' months'}${useExpected ? '; income starts from the pay you expect (Expected pay & bills)' : ''}; drag or type to see what changes. Nothing here touches your real money.`)));
     const grid = h('div', { class: 'plan-grid' }, left, side);
     root.replaceChildren(head, grid); paintSummary();
     if (animate) U.stagger(grid, ':scope > .card');

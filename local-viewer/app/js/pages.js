@@ -139,8 +139,30 @@
       tile(x.name, x.hue), h('div', { class: 'grow' }, h('div', { class: 'line' }, h('span', { class: 'nm' }, x.name), h('span', { class: 'num' }, money0(x.value))),
         h('div', { class: 'bar' }, h('i', { style: `width:${(x.value / tot) * 100}%;${hueStyle(x.hue)}` })), h('div', { class: 'sub' }, `${plural(x.count, 'transaction')} · ${((x.value / tot) * 100).toFixed(0)}%`)))))) : h('p', { class: 'muted' }, 'No spending in this range.'));
     const wrap = h('div', { class: 'card tall split wide-left' }, left, right);
-    root.replaceChildren(h('header', { class: 'page-head' }, h('h1', null, 'Trends'), seg), wrap);
+    root.replaceChildren(h('header', { class: 'page-head' }, h('h1', null, 'Trends'), seg), wrap, outlook());
     if (animate) U.stagger(root, ':scope > *');
+  }
+
+
+  // Looking ahead: tracked income and bills (confirmed, or entered under "Expected income and bills") projected month by month.
+  // Spending that is not a tracked bill is assumed to stay at its recent average, so a month is never just the bills.
+  function outlook() {
+    const v = RS.recurring.view(S.txns, S.prefs.recurring), tracked = v.items.filter(i => !i.ended), hasIncome = tracked.some(i => i.kind === 'income');
+    const addBtn = h('button', { class: 'btn', type: 'button', onclick: () => RS.expected.open(hasIncome ? 'bill' : 'income') }, icon('i-spark'), 'Add expected income or bills');
+    if (!tracked.length) return h('div', { class: 'card tall outlook' }, h('header', { class: 'card-head' }, h('h2', null, 'Looking ahead'), addBtn),
+      h('p', { class: 'muted' }, 'Add the paychecks and bills you expect (a new job, side income, an upcoming bill) or confirm items on Recurring, and the next six months are projected here.'));
+    const base = RS.plan.baseline(S.txns, S.accounts), bills = RS.recurring.totals(tracked).bills;
+    const typical = Object.values(base.items).reduce((a, b) => a + b, 0), other = Math.max(0, typical - bills);
+    const rows = RS.recurring.project(tracked, 6), incomeNote = hasIncome ? null : base.income;
+    const left0 = 1 - Math.min(1, new Date().getDate() / new Date(rows[0].start.getFullYear(), rows[0].start.getMonth() + 1, 0).getDate());
+    const data = rows.map((r, i) => { const inc = hasIncome ? r.income : (i === 0 ? base.income * left0 : base.income), oth = i === 0 ? other * left0 : other, out = r.bills + oth; return Object.assign({}, r, { inc, oth, out, left: inc - out, label: r.start.toLocaleDateString(undefined, { month: 'short' }) }); });
+    const chart = RS.charts.areaChart({ labels: data.map(x => x.label), series: [{ key: 'in', name: 'Expected income', cls: 's-in', values: data.map(x => x.inc) }, { key: 'out', name: 'Expected spending', cls: 's-out', values: data.map(x => x.out) }] }, { height: 240, id: 'ahead', label: 'Projected income and spending, next six months' });
+    const tbl = h('table', null, h('thead', null, h('tr', null, h('th', null, 'Month'), h('th', null, 'Income'), h('th', null, 'Known bills'), h('th', null, 'Other spending'), h('th', null, 'Left'))),
+      h('tbody', null, ...data.map((x, i) => h('tr', null, h('td', null, x.start.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), i === 0 ? h('span', { class: 'est' }, ' (rest of month)') : null),
+        h('td', { class: 'num' }, (x.estimated ? '~' : '') + money0(x.inc)), h('td', { class: 'num' }, money0(x.bills)), h('td', { class: 'num est' }, money0(x.oth)),
+        h('td', { class: 'num' }, signed(x.left))))));
+    const note = incomeNote != null ? 'No expected income entered yet, so income uses your recent monthly average. Add your paychecks for a sharper projection.' : '"~" marks income that includes an estimate. Other spending is your recent average minus the bills you track.';
+    return h('div', { class: 'card tall outlook' }, h('header', { class: 'card-head' }, h('h2', null, 'Looking ahead'), addBtn), h('p', { class: 'muted' }, note), chart.el, tbl);
   }
 
   RS.pages = { dashboard, spending, trends };

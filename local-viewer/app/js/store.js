@@ -97,6 +97,7 @@
       Object.assign(it, patch, 'due' in patch ? { pinnedDue: true } : {}); S.afterPrefsOnly();
     },
     removeRecurring(key) { const r = S.prefs.recurring; if (r.confirmed[key]) delete r.confirmed[key]; else r.manual = r.manual.filter(m => 'manual:' + m.id !== key); S.afterPrefsOnly(); },
+    setTaxProfile(calc) { S.prefs.taxProfile = Object.assign({}, calc, { otherIncome: null }); },   // remembered as the default for the next income you add
     addManualRecurring(item) { S.prefs.recurring.manual.push(Object.assign({ id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) }, item)); S.afterPrefsOnly(); },
 
     trainFromCsv(text, name) { const r = M.trainFromCsv(S.model, text, name); S.recat(); S.emit(); S.saveModel(); return r; },
@@ -108,7 +109,7 @@
       const b = S.bridge(); let p = null, m = null;
       try { p = b ? await b.getPrefs() : JSON.parse(localStorage.getItem('rs_prefs') || 'null'); } catch {}
       try { m = b ? await b.getModel() : JSON.parse(localStorage.getItem('rs_model') || 'null'); } catch {}
-      if (p && typeof p === 'object') S.prefs = { overrides: p.overrides || {}, pins: p.pins || {}, recurring: Object.assign({ confirmed: {}, dismissed: {}, manual: [] }, p.recurring || {}), plans: Object.assign({ list: [], activeId: null }, p.plans || {}) };
+      if (p && typeof p === 'object') S.prefs = { overrides: p.overrides || {}, pins: p.pins || {}, recurring: Object.assign({ confirmed: {}, dismissed: {}, manual: [] }, p.recurring || {}), plans: Object.assign({ list: [], activeId: null }, p.plans || {}), taxProfile: p.taxProfile || null };
       try { if (m && typeof m === 'object' && m.v === 1) S.model = M.restore(Object.assign(M.empty(), m)); } catch { S.model = M.empty(); }
       S.recat(); S.emit();
     },
